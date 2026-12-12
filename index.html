@@ -2451,8 +2451,10 @@ function init3D(){ try{
     if(anim){let k=Math.min(1,(now-anim.s)/900);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
       camera.position.lerpVectors(anim.p0,anim.p1,k);controls.target.lerpVectors(anim.t0,anim.t1,k);moving=true;if(k>=1)anim=null}
     if(controls&&controls.update()) moving=true;
-    if(dirty||moving){const q=moving&&PRETTY.fx;fhDraw(renderer,scene,camera,q);PRETTY.lastQuick=q;placeTags(viewer.clientWidth,viewer.clientHeight);dirty=false}
-    if(moving||anim) requestAnimationFrame(frame); else if(PRETTY.lastQuick){PRETTY.lastQuick=false;dirty=true;requestAnimationFrame(frame)} else looping=false;
+    if(moving){if(!PRETTY.lowPR&&renderer.getPixelRatio()>1){PRETTY.basePR=renderer.getPixelRatio();renderer.setPixelRatio(1);PRETTY.lowPR=true}
+      fhDraw(renderer,scene,camera,true);PRETTY.lastQuick=true;PRETTY.lastMove=now||performance.now();placeTags(viewer.clientWidth,viewer.clientHeight);dirty=false}
+    else if(dirty){if(PRETTY.lowPR){renderer.setPixelRatio(PRETTY.basePR);PRETTY.lowPR=false}fhDraw(renderer,scene,camera,false);PRETTY.lastQuick=false;placeTags(viewer.clientWidth,viewer.clientHeight);dirty=false}
+    if(moving||anim) requestAnimationFrame(frame); else if(PRETTY.lastQuick){if((now||performance.now())-PRETTY.lastMove<220)requestAnimationFrame(frame);else{PRETTY.lastQuick=false;dirty=true;requestAnimationFrame(frame)}} else looping=false;
   }
   teardown3d=()=>{dead=true;lastCam={p:camera.position.clone(),t:controls?controls.target.clone():null};anim=null;
     if(controls)controls.dispose();ro.disconnect();mo.disconnect();
